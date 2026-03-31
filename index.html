@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo</title>
+  <style>
+    /* ── CUSTOM PROPERTIES (LIGHT THEME) ───────────────────────────── */
+    :root {
+      --bg-primary:    #f8f9fa;
+      --bg-secondary:  #ffffff;
+      --bg-tertiary:   #f1f3f5;
+      --bg-hover:      #e9ecef;
+
+      --text-primary:   #212529;
+      --text-secondary: #6c757d;
+      --text-muted:     #adb5bd;
+
+      --border-color:   #dee2e6;
+      --border-radius:  8px;
+      --border-radius-lg: 14px;
+
+      --accent:        #4361ee;
+      --accent-hover:  #3a0ca3;
+      --accent-light:  #e7edff;
+
+      --priority-high:   #ef233c;
+      --priority-medium: #f4a261;
+      --priority-low:    #2dc653;
+      --priority-high-bg:   #fff0f2;
+      --priority-medium-bg: #fff8f0;
+      --priority-low-bg:    #f0fff4;
+
+      --completed-opacity: 0.5;
+
+      --shadow-sm:  0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-md:  0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+      --shadow-lg:  0 12px 28px rgba(0,0,0,.12), 0 4px 12px rgba(0,0,0,.08);
+
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      --transition: 150ms ease;
+      --transition-slow: 300ms ease;
+    }
+
+    /* ── DARK THEME ─────────────────────────────────────────────────── */
+    [data-theme="dark"] {
+      --bg-primary:    #0d1117;
+      --bg-secondary:  #161b22;
+      --bg-tertiary:   #21262d;
+      --bg-hover:      #30363d;
+
+      --text-primary:   #e6edf3;
+      --text-secondary: #8b949e;
+      --text-muted:     #484f58;
+
+      --border-color:   #30363d;
+
+      --accent:       #58a6ff;
+      --accent-hover: #79c0ff;
+      --accent-light: #1c2d3e;
+
+      --priority-high-bg:   #2d1117;
+      --priority-medium-bg: #2d1f00;
+      --priority-low-bg:    #0d2217;
+
+      --shadow-sm: 0 1px 3px rgba(0,0,0,.4);
+      --shadow-md: 0 4px 6px rgba(0,0,0,.4);
+      --shadow-lg: 0 12px 28px rgba(0,0,0,.6);
+    }
+
+    /* ── RESET & BASE ───────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: var(--font);
+      font-size: 15px;
+      color: var(--text-primary);
+      background: var(--bg-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; }
+    input, textarea, select { font-family: inherit; }
+    a { color: var(--accent); }
+
+    /* ── LAYOUT ─────────────────────────────────────────────────────── */
+    #app-root {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── SIDEBAR ────────────────────────────────────────────────────── */
+    #sidebar {
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 16px 14px;
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.3px;
+    }
+
+    .logo-icon {
+      width: 28px; height: 28px;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    #sidebar-stats {
+      padding: 10px 16px 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .filter-section {
+      padding: 8px 8px 4px;
+      flex-shrink: 0;
+    }
+
+    .filter-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      padding: 4px 8px 6px;
+    }
+
+    .filter-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: var(--border-radius);
+      font-size: 14px;
+      color: var(--text-secondary);
+      transition: background var(--transition), color var(--transition);
+      text-align: left;
+      cursor: pointer;
+    }
+    .filter-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .filter-btn.active { background: var(--accent-light); color: var(--accent); font-weight: 600; }
+
+    .stats-badge {
+      margin-left: auto;
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 20px;
+      min-width: 20px;
+      text-align: center;
+    }
+    .filter-btn.active .stats-badge {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .priority-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .priority-dot.high   { background: var(--priority-high); }
+    .priority-dot.medium { background: var(--priority-medium); }
+    .priority-dot.low    { background: var(--priority-low); }
+
+    #sort-select {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: var(--border-radius);
+      border: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-size: 13px;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      padding-right: 28px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    #clear-completed-btn {
+      font-size: 13px;
+      color: var(--text-secondary);
+      padding: 4px 0;
+      text-align: left;
+      transition: color var(--transition);
+    }
+    #clear-completed-btn:hover { color: var(--priority-high); }
+
+    .keyboard-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* ── MAIN ───────────────────────────────────────────────────────── */
+    #main {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-primary);
+    }
+
+    /* ── TOOLBAR ────────────────────────────────────────────────────── */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 20px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+
+    .search-wrapper {
+      flex: 1;
+      position: relative;
+    }
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 16px;
+      pointer-events: none;
+      line-height: 1;
+    }
+    .search-bar {
+      width: 100%;
+      padding: 8px 12px 8px 32px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 14px;
+      transition: border-color var(--transition), box-shadow var(--transition);
+      outline: none;
+    }
+    .search-bar::placeholder { color: var(--text-muted); }
+    .search-bar:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-light);
+    }
+
+    /* ── BUTTONS ────────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: var(--border-radius);
+      font-size: 14px;
+      font-weight: 500;
+      transition: background var(--transition), color var(--transition), box-shadow var(--transition);
+      white-space: nowrap;
+      outline: none;
+    }
+    .btn:focus-visible { box-shadow: 0 0 0 3px var(--accent-light); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-ghost {
+      color: var(--text-secondary);
+      padding: 7px 10px;
+    }
+    .btn-ghost:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+    .btn-danger {
+      background: var(--priority-high);
+      color: #fff;
+    }
+    .btn-danger:hover { opacity: 0.85; }
+
+    kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      border: 1px solid rgba(255,255,255,.4);
+      border-radius: 4px;
+      font-size: 11px;
+      font-family: inherit;
+      background: rgba(255,255,255,.15);
+      line-height: 1.5;
+    }
+    .btn-ghost kbd {
+      border-color: var(--border-color);
+      background: var(--bg-tertiary);
+      color: var(--text-muted);
+    }
+
+    /* ── ACTIVE FILTER BAR ──────────────────────────────────────────── */
+    #active-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 20px;
+      flex-shrink: 0;
+      min-height: 0;
+    }
+    #active-filters:empty { padding: 0 20px; }
+
+    .active-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 20px;
+      font-size: 12px;
+      background: var(--accent-light);
+      color: var(--accent);
+      font-weight: 500;
+      cursor: pointer;
+      transition: background var(--transition);
+    }
+    .active-filter-chip:hover { background: var(--accent); color: #fff; }
+    .active-filter-chip .chip-remove { font-size: 11px; }
+
+    /* ── TODO LIST ──────────────────────────────────────────────────── */
+    #todo-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 20px 24px;
+    }
+
+    .todo-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius-lg);
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: box-shadow var(--transition), border-color var(--transition), opacity var(--transition);
+      animation: fadeIn 200ms ease;
+      position: relative;
+    }
+    .todo-card:hover {
+      box-shadow: var(--shadow-sm);
+      border-color: var(--accent);
+    }
+    .todo-card.focused {
+      box-shadow: 0 0 0 2px var(--accent);
+      border-color: var(--accent);
+    }
+    .todo-card.done {
+      opacity: var(--completed-opacity);
+    }
+    .todo-card.done .card-title {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+    .todo-card.dragging {
+      opacity: 0.4;
+      box-shadow: var(--shadow-lg);
+    }
+    .todo-card.drag-over-top::before,
+    .todo-card.drag-over-bottom::after {
+      content: '';
+      display: block;
+      position: absolute;
+      left: 0; right: 0;
+      height: 3px;
+      background: var(--accent);
+      border-radius: 3px;
+    }
+    .todo-card.drag-over-top::before { top: -5px; }
+    .todo-card.drag-over-bottom::after { bottom: -5px; }
+
+    .drag-handle {
+      color: var(--text-muted);
+      font-size: 16px;
+      line-height: 20px;
+      cursor: grab;
+      opacity: 0;
+      transition: opacity var(--transition);
+      flex-shrink: 0;
+      padding-top: 1px;
+      user-select: none;
+    }
+    .todo-card:hover .drag-handle { opacity: 1; }
+
+    .checkbox-btn {
+      flex-shrink: 0;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      transition: background var(--transition), color var(--transition);
+      color: var(--text-muted);
+      border: 2px solid var(--border-color);
+      padding: 0;
+      margin-top: 1px;
+    }
+    .checkbox-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .checkbox-btn.checked {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .card-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .priority-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 20px;
+      flex-shrink: 0;
+    }
+    .priority-badge.high   { background: var(--priority-high-bg);   color: var(--priority-high); }
+    .priority-badge.medium { background: var(--priority-medium-bg); color: var(--priority-medium); }
+    .priority-badge.low    { background: var(--priority-low-bg);    color: var(--priority-low); }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 5px;
+    }
+
+    .due-date {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .due-date.overdue { color: var(--priority-high); font-weight: 500; }
+    .due-date.today   { color: var(--priority-medium); font-weight: 500; }
+
+    .tag-chip {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 20px;
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      transition: background var(--transition), color var(--transition);
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+    }
+    .tag-chip:hover { background: var(--accent-light); color: var(--accent); }
+
+    .card-notes {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      line-height: 1.5;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .card-edit-btn {
+      flex-shrink: 0;
+      opacity: 0;
+      padding: 4px 6px;
+      transition: opacity var(--transition), background var(--transition);
+      margin-top: -2px;
+    }
+    .todo-card:hover .card-edit-btn { opacity: 1; }
+
+    /* ── EMPTY STATE ────────────────────────────────────────────────── */
+    #empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      gap: 8px;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+    .empty-icon {
+      font-size: 48px;
+      opacity: 0.3;
+    }
+    .empty-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .empty-subtitle {
+      font-size: 14px;
+    }
+
+    /* ── MODAL ──────────────────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+      backdrop-filter: blur(2px);
+    }
+    .modal-overlay[hidden] { display: none; }
+
+    .modal {
+      background: var(--bg-secondary);
+      border-radius: var(--border-radius-lg);
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 520px;
+      animation: scaleIn 180ms ease;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .modal-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .form-group label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .input, .textarea, .select {
+      padding: 8px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 14px;
+      transition: border-color var(--transition), box-shadow var(--transition);
+      outline: none;
+      width: 100%;
+    }
+    .input::placeholder, .textarea::placeholder { color: var(--text-muted); }
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-light);
+    }
+    .input.input-error {
+      border-color: var(--priority-high);
+      box-shadow: 0 0 0 3px var(--priority-high-bg);
+      animation: shake 300ms ease;
+    }
+    .textarea { resize: vertical; min-height: 80px; }
+    .select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236c757d' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 30px;
+      cursor: pointer;
+    }
+    input[type="date"].input {
+      color-scheme: light dark;
+    }
+
+    .tag-preview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-height: 0;
+      margin-top: 2px;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-color);
+      gap: 8px;
+    }
+
+    .modal-footer-right {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    /* ── SHORTCUTS MODAL ────────────────────────────────────────────── */
+    #shortcuts-modal {
+      background: var(--bg-secondary);
+      border-radius: var(--border-radius-lg);
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 380px;
+      animation: scaleIn 180ms ease;
+      overflow: hidden;
+    }
+
+    .shortcuts-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    .shortcuts-table td {
+      padding: 7px 20px;
+      color: var(--text-secondary);
+    }
+    .shortcuts-table td:first-child {
+      width: 120px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+    .shortcuts-table tr:hover td { background: var(--bg-hover); }
+    .shortcut-key {
+      display: inline-block;
+      padding: 2px 7px;
+      border: 1px solid var(--border-color);
+      border-radius: 5px;
+      background: var(--bg-tertiary);
+      font-size: 12px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      color: var(--text-primary);
+    }
+
+    /* ── ANIMATIONS ─────────────────────────────────────────────────── */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%       { transform: translateX(-5px); }
+      60%       { transform: translateX(5px); }
+      80%       { transform: translateX(-3px); }
+    }
+
+    /* ── SCROLLBAR STYLING ──────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* ── RESPONSIVE ─────────────────────────────────────────────────── */
+    @media (max-width: 640px) {
+      #app-root { grid-template-columns: 1fr; }
+      #sidebar {
+        display: none;
+        position: fixed;
+        z-index: 200;
+        width: 260px;
+        height: 100vh;
+        top: 0; left: 0;
+        box-shadow: var(--shadow-lg);
+      }
+      #sidebar.open { display: flex; }
+      .mobile-only { display: flex !important; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+    .mobile-only { display: none; }
+
+    /* ── MARK (SEARCH HIGHLIGHT) ────────────────────────────────────── */
+    mark {
+      background: #ffd60a44;
+      color: inherit;
+      border-radius: 2px;
+    }
+    [data-theme="dark"] mark { background: #ffd60a33; }
+  </style>
+</head>
+<body>
+  <div id="app-root">
+    <!-- ── SIDEBAR ─────────────────────────────────────── -->
+    <aside id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <div class="logo-icon">✓</div>
+          <span class="logo-text">Todo</span>
+        </div>
+        <button id="theme-toggle" class="btn btn-ghost" title="テーマ切替 (T)" style="padding:5px 7px;">
+          🌙
+        </button>
+      </div>
+
+      <div id="sidebar-stats"></div>
+
+      <div class="filter-section">
+        <div class="filter-section-label">ステータス</div>
+        <button class="filter-btn active" data-filter="status" data-value="all">
+          すべて <span class="stats-badge" id="count-all">0</span>
+        </button>
+        <button class="filter-btn" data-filter="status" data-value="active">
+          未完了 <span class="stats-badge" id="count-active">0</span>
+        </button>
+        <button class="filter-btn" data-filter="status" data-value="completed">
+          完了済み <span class="stats-badge" id="count-completed">0</span>
+        </button>
+      </div>
+
+      <div class="filter-section">
+        <div class="filter-section-label">優先度</div>
+        <button class="filter-btn" data-filter="priority" data-value="all">すべて</button>
+        <button class="filter-btn" data-filter="priority" data-value="high">
+          <span class="priority-dot high"></span> 高
+        </button>
+        <button class="filter-btn" data-filter="priority" data-value="medium">
+          <span class="priority-dot medium"></span> 中
+        </button>
+        <button class="filter-btn" data-filter="priority" data-value="low">
+          <span class="priority-dot low"></span> 低
+        </button>
+      </div>
+
+      <div class="filter-section" id="tag-filter-section">
+        <div class="filter-section-label">タグ</div>
+      </div>
+
+      <div class="filter-section">
+        <div class="filter-section-label">並び替え</div>
+        <select id="sort-select">
+          <option value="order">カスタム順</option>
+          <option value="dueDate">期日順</option>
+          <option value="priority">優先度順</option>
+          <option value="createdAt">作成日順</option>
+        </select>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="clear-completed-btn">完了済みを削除</button>
+        <div class="keyboard-hint">? でショートカット一覧</div>
+      </div>
+    </aside>
+
+    <!-- ── MAIN ────────────────────────────────────────── -->
+    <main id="main">
+      <div class="toolbar">
+        <button id="menu-toggle" class="btn btn-ghost mobile-only" style="padding:7px 9px;">☰</button>
+        <div class="search-wrapper">
+          <span class="search-icon">⌕</span>
+          <input id="search-input" class="search-bar" type="text"
+                 placeholder="検索… (/ でフォーカス)" autocomplete="off" />
+        </div>
+        <button id="add-btn" class="btn btn-primary">
+          + 追加 <kbd>N</kbd>
+        </button>
+      </div>
+
+      <div id="active-filters"></div>
+
+      <div id="todo-list"></div>
+      <div id="empty-state" hidden>
+        <div class="empty-icon">📋</div>
+        <div class="empty-title">Todoがありません</div>
+        <div class="empty-subtitle">「+ 追加」で新しいTodoを作成してください</div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ── EDIT / NEW MODAL ────────────────────────────────── -->
+  <div id="modal-overlay" class="modal-overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h2 id="modal-title">新しいTodo</h2>
+        <button id="modal-close" class="btn btn-ghost" style="padding:5px 8px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="input-title">タイトル *</label>
+          <input id="input-title" class="input" type="text"
+                 placeholder="何をやるべき？" maxlength="200" />
+        </div>
+        <div class="form-group">
+          <label for="input-notes">メモ</label>
+          <textarea id="input-notes" class="textarea" rows="3"
+                    placeholder="詳細を追加…"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="input-priority">優先度</label>
+            <select id="input-priority" class="select">
+              <option value="high">高</option>
+              <option value="medium" selected>中</option>
+              <option value="low">低</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="input-due">期日</label>
+            <input id="input-due" class="input" type="date" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="input-tags">タグ</label>
+          <input id="input-tags" class="input" type="text"
+                 placeholder="仕事, 個人, 急ぎ  (カンマ区切り)" />
+          <div id="tag-preview" class="tag-preview"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="modal-delete" class="btn btn-danger" hidden>削除</button>
+        <div class="modal-footer-right">
+          <button id="modal-cancel" class="btn btn-ghost">キャンセル</button>
+          <button id="modal-save" class="btn btn-primary">保存 <kbd>⌘↵</kbd></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SHORTCUTS MODAL ─────────────────────────────────── -->
+  <div id="shortcuts-overlay" class="modal-overlay" hidden>
+    <div id="shortcuts-modal">
+      <div class="modal-header">
+        <h2>キーボードショートカット</h2>
+        <button id="shortcuts-close" class="btn btn-ghost" style="padding:5px 8px;">✕</button>
+      </div>
+      <table class="shortcuts-table" style="padding-bottom:8px;">
+        <tbody>
+          <tr><td><span class="shortcut-key">N</span></td><td>新しいTodo</td></tr>
+          <tr><td><span class="shortcut-key">/</span></td><td>検索にフォーカス</td></tr>
+          <tr><td><span class="shortcut-key">T</span></td><td>テーマ切替</td></tr>
+          <tr><td><span class="shortcut-key">?</span></td><td>ショートカット一覧</td></tr>
+          <tr><td><span class="shortcut-key">Esc</span></td><td>モーダルを閉じる</td></tr>
+          <tr><td><span class="shortcut-key">↑ / ↓</span></td><td>リストを移動</td></tr>
+          <tr><td><span class="shortcut-key">Space</span></td><td>完了トグル</td></tr>
+          <tr><td><span class="shortcut-key">E</span></td><td>選択中を編集</td></tr>
+          <tr><td><span class="shortcut-key">Delete</span></td><td>選択中を削除</td></tr>
+          <tr><td><span class="shortcut-key">⌘/Ctrl + ↵</span></td><td>モーダルを保存</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // ── CONSTANTS ───────────────────────────────────────────────────────
+    const LS_TODOS  = 'todo_app_todos';
+    const LS_FILTER = 'todo_app_filter';
+    const LS_SORT   = 'todo_app_sort';
+    const LS_THEME  = 'todo_app_theme';
+
+    const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
+    const PRIORITY_LABEL = { high: '高', medium: '中', low: '低' };
+
+    const ICON_CHECK = `<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+    const ICON_EDIT = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+    const ICON_CAL  = `<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+
+    // ── STATE ────────────────────────────────────────────────────────────
+    const state = {
+      todos: [],
+      filter: { status: 'all', priority: 'all', tag: null, search: '' },
+      sortBy: 'order',
+      theme: 'light',
+      editingId: null,
+      focusedId: null,
+      dragState: { draggingId: null, overId: null }
+    };
+
+    // ── DOM REFS ─────────────────────────────────────────────────────────
+    const $ = id => document.getElementById(id);
+    const todoList       = $('todo-list');
+    const emptyState     = $('empty-state');
+    const searchInput    = $('search-input');
+    const addBtn         = $('add-btn');
+    const themeToggle    = $('theme-toggle');
+    const modalOverlay   = $('modal-overlay');
+    const shortcutsOverlay = $('shortcuts-overlay');
+    const modalTitle     = $('modal-title');
+    const inputTitle     = $('input-title');
+    const inputNotes     = $('input-notes');
+    const inputPriority  = $('input-priority');
+    const inputDue       = $('input-due');
+    const inputTags      = $('input-tags');
+    const tagPreview     = $('tag-preview');
+    const modalDelete    = $('modal-delete');
+    const sidebar        = $('sidebar');
+
+    // ── STORAGE ──────────────────────────────────────────────────────────
+    function loadFromStorage() {
+      try {
+        const todosRaw  = localStorage.getItem(LS_TODOS);
+        const filterRaw = localStorage.getItem(LS_FILTER);
+        const sortRaw   = localStorage.getItem(LS_SORT);
+        const themeRaw  = localStorage.getItem(LS_THEME);
+
+        if (todosRaw)  { const p = JSON.parse(todosRaw);  if (Array.isArray(p)) state.todos = p; }
+        if (filterRaw) { const p = JSON.parse(filterRaw); if (p && typeof p === 'object') Object.assign(state.filter, p); }
+        if (sortRaw)   { state.sortBy = sortRaw; }
+        if (themeRaw)  { state.theme  = themeRaw; }
+      } catch(e) { /* ignore */ }
+    }
+
+    let savePending = false;
+    function saveToStorage() {
+      if (savePending) return;
+      savePending = true;
+      requestAnimationFrame(() => {
+        savePending = false;
+        try {
+          localStorage.setItem(LS_TODOS,  JSON.stringify(state.todos));
+          localStorage.setItem(LS_FILTER, JSON.stringify(state.filter));
+          localStorage.setItem(LS_SORT,   state.sortBy);
+          localStorage.setItem(LS_THEME,  state.theme);
+        } catch(e) { /* quota exceeded */ }
+      });
+    }
+
+    // ── UTILITIES ────────────────────────────────────────────────────────
+    function genId() {
+      return typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : Math.random().toString(36).slice(2) + Date.now().toString(36);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function highlightText(str, query) {
+      if (!query) return escapeHtml(str);
+      const escaped = escapeHtml(str);
+      const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return escaped.replace(new RegExp(`(${escapedQuery})`, 'gi'), '<mark>$1</mark>');
+    }
+
+    function parseTags(str) {
+      if (Array.isArray(str)) return str;
+      return str.split(',')
+        .map(s => s.trim().toLowerCase().replace(/\s+/g,'_'))
+        .filter(Boolean)
+        .filter((v, i, a) => a.indexOf(v) === i);
+    }
+
+    function getTodayISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function formatDueDate(iso) {
+      const today = getTodayISO();
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const tomorrowISO = tomorrow.toISOString().slice(0, 10);
+      if (iso === today)        return '今日';
+      if (iso === tomorrowISO)  return '明日';
+      const d = new Date(iso + 'T00:00:00');
+      return d.toLocaleDateString('ja-JP', {
+        month: 'short', day: 'numeric',
+        ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {})
+      });
+    }
+
+    function truncate(str, len) {
+      return str.length <= len ? str : str.slice(0, len) + '…';
+    }
+
+    function debounce(fn, ms) {
+      let timer;
+      return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), ms); };
+    }
+
+    // ── FILTER & SORT ────────────────────────────────────────────────────
+    function getVisibleTodos() {
+      let list = [...state.todos];
+
+      if (state.filter.status !== 'all')
+        list = list.filter(t => t.status === state.filter.status);
+
+      if (state.filter.priority !== 'all')
+        list = list.filter(t => t.priority === state.filter.priority);
+
+      if (state.filter.tag)
+        list = list.filter(t => t.tags.includes(state.filter.tag));
+
+      const q = state.filter.search.trim().toLowerCase();
+      if (q) {
+        list = list.filter(t =>
+          t.title.toLowerCase().includes(q) ||
+          t.notes.toLowerCase().includes(q) ||
+          t.tags.some(tag => tag.includes(q))
+        );
+      }
+
+      list.sort((a, b) => {
+        switch (state.sortBy) {
+          case 'priority':
+            if (PRIORITY_RANK[a.priority] !== PRIORITY_RANK[b.priority])
+              return PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+            return a.order - b.order;
+          case 'dueDate':
+            if (!a.dueDate && !b.dueDate) return a.order - b.order;
+            if (!a.dueDate) return 1;
+            if (!b.dueDate) return -1;
+            return a.dueDate.localeCompare(b.dueDate);
+          case 'createdAt':
+            return b.createdAt.localeCompare(a.createdAt);
+          case 'order':
+          default:
+            return a.order - b.order;
+        }
+      });
+
+      return list;
+    }
+
+    // ── CRUD ─────────────────────────────────────────────────────────────
+    function createTodo(fields) {
+      const now = new Date().toISOString();
+      const maxOrder = state.todos.reduce((m, t) => Math.max(m, t.order), -1);
+      state.todos.push({
+        id: genId(),
+        title: fields.title.trim(),
+        notes: fields.notes?.trim() ?? '',
+        priority: fields.priority ?? 'medium',
+        status: 'active',
+        dueDate: fields.dueDate || null,
+        tags: parseTags(fields.tags ?? ''),
+        createdAt: now,
+        updatedAt: now,
+        completedAt: null,
+        order: maxOrder + 1
+      });
+      saveToStorage();
+      render();
+    }
+
+    function updateTodo(id, fields) {
+      const idx = state.todos.findIndex(t => t.id === id);
+      if (idx === -1) return;
+      Object.assign(state.todos[idx], {
+        title: fields.title.trim(),
+        notes: fields.notes?.trim() ?? '',
+        priority: fields.priority,
+        dueDate: fields.dueDate || null,
+        tags: parseTags(fields.tags ?? ''),
+        updatedAt: new Date().toISOString()
+      });
+      saveToStorage();
+      render();
+    }
+
+    function deleteTodo(id) {
+      state.todos = state.todos.filter(t => t.id !== id);
+      if (state.focusedId === id) state.focusedId = null;
+      saveToStorage();
+      render();
+    }
+
+    function toggleTodo(id) {
+      const todo = state.todos.find(t => t.id === id);
+      if (!todo) return;
+      const now = new Date().toISOString();
+      todo.status = todo.status === 'active' ? 'completed' : 'active';
+      todo.completedAt = todo.status === 'completed' ? now : null;
+      todo.updatedAt = now;
+      saveToStorage();
+      render();
+    }
+
+    function clearCompleted() {
+      const count = state.todos.filter(t => t.status === 'completed').length;
+      if (!count) return;
+      if (!confirm(`完了済みの ${count} 件を削除しますか？`)) return;
+      state.todos = state.todos.filter(t => t.status !== 'completed');
+      saveToStorage();
+      render();
+    }
+
+    // ── RENDER ───────────────────────────────────────────────────────────
+    function render() {
+      const visible = getVisibleTodos();
+      const q = state.filter.search.trim().toLowerCase();
+
+      emptyState.hidden = visible.length > 0;
+      todoList.style.display = visible.length === 0 ? 'none' : '';
+
+      const fragment = document.createDocumentFragment();
+      visible.forEach(todo => {
+        fragment.appendChild(buildTodoCard(todo, q));
+      });
+
+      todoList.innerHTML = '';
+      todoList.appendChild(fragment);
+
+      // Reattach drag events
+      todoList.querySelectorAll('.todo-card').forEach(card => {
+        card.addEventListener('dragstart', onDragStart);
+        card.addEventListener('dragend',   onDragEnd);
+      });
+      todoList.addEventListener('dragover',  onDragOver);
+      todoList.addEventListener('dragleave', onDragLeave);
+      todoList.addEventListener('drop',      onDrop);
+
+      updateSidebarCounts();
+      updateTagFilters();
+      updateActiveFilterBar();
+      updateFilterButtonState();
+      updateSortSelect();
+
+      // Restore focused card
+      if (state.focusedId) {
+        const el = todoList.querySelector(`[data-id="${state.focusedId}"]`);
+        if (el) el.classList.add('focused');
+      }
+    }
+
+    function buildTodoCard(todo, q) {
+      const div = document.createElement('div');
+      div.className = 'todo-card' + (todo.status === 'completed' ? ' done' : '');
+      div.dataset.id = todo.id;
+      div.draggable = true;
+      div.setAttribute('tabindex', '0');
+
+      const today = getTodayISO();
+      const isOverdue = todo.dueDate && todo.status === 'active' && todo.dueDate < today;
+      const isToday   = todo.dueDate && todo.dueDate === today;
+      const dueCls    = isOverdue ? 'overdue' : (isToday ? 'today' : '');
+
+      const titleHtml = q ? highlightText(todo.title, q) : escapeHtml(todo.title);
+
+      let metaHtml = '';
+      if (todo.dueDate || todo.tags.length) {
+        const dateHtml = todo.dueDate
+          ? `<span class="due-date ${dueCls}">${ICON_CAL} ${formatDueDate(todo.dueDate)}</span>`
+          : '';
+        const tagsHtml = todo.tags.map(tag =>
+          `<button class="tag-chip" data-action="filter-tag" data-tag="${escapeHtml(tag)}">${escapeHtml(tag)}</button>`
+        ).join('');
+        metaHtml = `<div class="card-meta">${dateHtml}${tagsHtml}</div>`;
+      }
+
+      const notesHtml = todo.notes
+        ? `<div class="card-notes">${escapeHtml(truncate(todo.notes, 120))}</div>`
+        : '';
+
+      div.innerHTML = `
+        <div class="drag-handle" aria-hidden="true">⠿</div>
+        <button class="checkbox-btn${todo.status === 'completed' ? ' checked' : ''}"
+                data-action="toggle" aria-label="完了トグル">${todo.status === 'completed' ? ICON_CHECK : ''}</button>
+        <div class="card-body">
+          <div class="card-title-row">
+            <span class="card-title">${titleHtml}</span>
+            <span class="priority-badge ${todo.priority}">${PRIORITY_LABEL[todo.priority]}</span>
+          </div>
+          ${metaHtml}
+          ${notesHtml}
+        </div>
+        <button class="btn btn-ghost card-edit-btn" data-action="edit" aria-label="編集">${ICON_EDIT}</button>
+      `;
+
+      return div;
+    }
+
+    function updateSidebarCounts() {
+      const all       = state.todos.length;
+      const active    = state.todos.filter(t => t.status === 'active').length;
+      const completed = state.todos.filter(t => t.status === 'completed').length;
+      $('count-all').textContent       = all;
+      $('count-active').textContent    = active;
+      $('count-completed').textContent = completed;
+
+      const today   = getTodayISO();
+      const overdue = state.todos.filter(t => t.status === 'active' && t.dueDate && t.dueDate < today).length;
+      $('sidebar-stats').textContent = `${active} 件未完了${overdue ? ` · ${overdue} 件期限切れ` : ''}`;
+    }
+
+    function updateTagFilters() {
+      const section = $('tag-filter-section');
+      section.querySelectorAll('.filter-btn').forEach(b => b.remove());
+
+      const allTags = [...new Set(state.todos.flatMap(t => t.tags))].sort();
+      allTags.forEach(tag => {
+        const btn = document.createElement('button');
+        btn.className = 'filter-btn' + (state.filter.tag === tag ? ' active' : '');
+        btn.dataset.filter = 'tag';
+        btn.dataset.value  = tag;
+        btn.textContent    = `# ${tag}`;
+        section.appendChild(btn);
+      });
+
+      if (state.filter.tag) {
+        const clearBtn = document.createElement('button');
+        clearBtn.className = 'filter-btn';
+        clearBtn.dataset.filter = 'tag';
+        clearBtn.dataset.value  = '__clear__';
+        clearBtn.textContent    = '✕ すべてのタグ';
+        section.insertBefore(clearBtn, section.children[1]);
+      }
+    }
+
+    function updateActiveFilterBar() {
+      const bar = $('active-filters');
+      bar.innerHTML = '';
+
+      if (state.filter.status !== 'all') {
+        const labels = { active: '未完了', completed: '完了済み' };
+        bar.appendChild(makeChip(`ステータス: ${labels[state.filter.status]}`, () => {
+          state.filter.status = 'all'; saveToStorage(); render();
+        }));
+      }
+      if (state.filter.priority !== 'all') {
+        bar.appendChild(makeChip(`優先度: ${PRIORITY_LABEL[state.filter.priority]}`, () => {
+          state.filter.priority = 'all'; saveToStorage(); render();
+        }));
+      }
+      if (state.filter.tag) {
+        bar.appendChild(makeChip(`タグ: #${state.filter.tag}`, () => {
+          state.filter.tag = null; saveToStorage(); render();
+        }));
+      }
+      if (state.filter.search.trim()) {
+        bar.appendChild(makeChip(`"${state.filter.search}"`, () => {
+          state.filter.search = ''; searchInput.value = ''; saveToStorage(); render();
+        }));
+      }
+    }
+
+    function makeChip(label, onClick) {
+      const span = document.createElement('span');
+      span.className = 'active-filter-chip';
+      span.innerHTML = `${escapeHtml(label)} <span class="chip-remove">✕</span>`;
+      span.addEventListener('click', onClick);
+      return span;
+    }
+
+    function updateFilterButtonState() {
+      sidebar.querySelectorAll('[data-filter="status"]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.value === state.filter.status);
+      });
+      sidebar.querySelectorAll('[data-filter="priority"]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.value === state.filter.priority);
+      });
+    }
+
+    function updateSortSelect() {
+      $('sort-select').value = state.sortBy;
+    }
+
+    // ── MODAL ────────────────────────────────────────────────────────────
+    function openModal(todoId = null) {
+      state.editingId = todoId;
+      const todo = todoId ? state.todos.find(t => t.id === todoId) : null;
+
+      modalTitle.textContent  = todo ? 'Todoを編集' : '新しいTodo';
+      inputTitle.value        = todo?.title ?? '';
+      inputNotes.value        = todo?.notes ?? '';
+      inputPriority.value     = todo?.priority ?? 'medium';
+      inputDue.value          = todo?.dueDate ?? '';
+      inputTags.value         = todo?.tags.join(', ') ?? '';
+      modalDelete.hidden      = !todo;
+
+      inputTitle.classList.remove('input-error');
+      renderTagPreview();
+
+      modalOverlay.hidden = false;
+      document.body.style.overflow = 'hidden';
+      requestAnimationFrame(() => inputTitle.focus());
+    }
+
+    function closeModal() {
+      state.editingId = null;
+      modalOverlay.hidden = true;
+      document.body.style.overflow = '';
+    }
+
+    function saveModal() {
+      const title = inputTitle.value.trim();
+      if (!title) {
+        inputTitle.classList.add('input-error');
+        inputTitle.focus();
+        setTimeout(() => inputTitle.classList.remove('input-error'), 600);
+        return;
+      }
+      const fields = {
+        title,
+        notes:    inputNotes.value,
+        priority: inputPriority.value,
+        dueDate:  inputDue.value || null,
+        tags:     inputTags.value
+      };
+      if (state.editingId) {
+        updateTodo(state.editingId, fields);
+      } else {
+        createTodo(fields);
+      }
+      closeModal();
+    }
+
+    function renderTagPreview() {
+      const tags = parseTags(inputTags.value);
+      tagPreview.innerHTML = tags.map(tag =>
+        `<span class="tag-chip">${escapeHtml(tag)}</span>`
+      ).join('');
+    }
+
+    // ── THEME ────────────────────────────────────────────────────────────
+    function applyTheme() {
+      document.documentElement.dataset.theme = state.theme;
+      themeToggle.textContent = state.theme === 'dark' ? '☀️' : '🌙';
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      applyTheme();
+      saveToStorage();
+    }
+
+    // ── DRAG AND DROP ────────────────────────────────────────────────────
+    function onDragStart(e) {
+      const card = e.target.closest('.todo-card');
+      if (!card) return;
+      state.dragState.draggingId = card.dataset.id;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', card.dataset.id);
+      requestAnimationFrame(() => card.classList.add('dragging'));
+    }
+
+    function onDragEnd(e) {
+      const card = e.target.closest('.todo-card');
+      if (card) { card.classList.remove('dragging'); }
+      clearDragIndicators();
+      state.dragState = { draggingId: null, overId: null };
+    }
+
+    function onDragOver(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const card = e.target.closest('.todo-card');
+      if (!card || card.dataset.id === state.dragState.draggingId) return;
+
+      clearDragIndicators();
+      const rect = card.getBoundingClientRect();
+      const isTop = e.clientY < rect.top + rect.height / 2;
+      card.classList.add(isTop ? 'drag-over-top' : 'drag-over-bottom');
+      state.dragState.overId = card.dataset.id;
+    }
+
+    function onDragLeave(e) {
+      if (!e.relatedTarget || !e.relatedTarget.closest('#todo-list')) {
+        clearDragIndicators();
+      }
+    }
+
+    function onDrop(e) {
+      e.preventDefault();
+      const dragId = state.dragState.draggingId;
+      const overId = state.dragState.overId;
+      if (!dragId || !overId || dragId === overId) { clearDragIndicators(); return; }
+
+      const overCard = todoList.querySelector(`[data-id="${overId}"]`);
+      const isTop    = overCard?.classList.contains('drag-over-top');
+
+      // Work on visible (filtered) order
+      const visible   = getVisibleTodos();
+      const visibleIds = visible.map(t => t.id);
+      const fromVisIdx = visibleIds.indexOf(dragId);
+      const toVisIdx   = visibleIds.indexOf(overId);
+      if (fromVisIdx === -1 || toVisIdx === -1) { clearDragIndicators(); return; }
+
+      // Remove dragged item from its position
+      visibleIds.splice(fromVisIdx, 1);
+      // Calculate new insertion index
+      const adjustedTo = visibleIds.indexOf(overId);
+      const insertAt   = isTop ? adjustedTo : adjustedTo + 1;
+      visibleIds.splice(insertAt, 0, dragId);
+
+      // Rebuild full todos array preserving non-visible items
+      const visibleSet  = new Set(visibleIds);
+      const nonVisible  = state.todos.filter(t => !visibleSet.has(t.id));
+      const reordered   = visibleIds.map(id => state.todos.find(t => t.id === id));
+      state.todos       = [...reordered, ...nonVisible];
+      state.todos.forEach((t, i) => { t.order = i; });
+
+      clearDragIndicators();
+      saveToStorage();
+      render();
+    }
+
+    function clearDragIndicators() {
+      todoList.querySelectorAll('.drag-over-top, .drag-over-bottom')
+        .forEach(el => el.classList.remove('drag-over-top', 'drag-over-bottom'));
+    }
+
+    // ── KEYBOARD NAVIGATION ──────────────────────────────────────────────
+    function getFocusableCards() {
+      return [...todoList.querySelectorAll('.todo-card')];
+    }
+
+    function moveFocus(delta) {
+      const cards = getFocusableCards();
+      if (!cards.length) return;
+      const currentIdx = cards.findIndex(c => c.dataset.id === state.focusedId);
+      let next = currentIdx + delta;
+      if (next < 0) next = 0;
+      if (next >= cards.length) next = cards.length - 1;
+      const card = cards[next];
+      card.classList.add('focused');
+      cards.forEach((c, i) => { if (i !== next) c.classList.remove('focused'); });
+      state.focusedId = card.dataset.id;
+      card.scrollIntoView({ block: 'nearest' });
+    }
+
+    function toggleFocusedTodo() {
+      if (state.focusedId) toggleTodo(state.focusedId);
+    }
+
+    function editFocusedTodo() {
+      if (state.focusedId) openModal(state.focusedId);
+    }
+
+    function deleteFocusedTodo() {
+      if (!state.focusedId) return;
+      if (confirm('このTodoを削除しますか？')) deleteTodo(state.focusedId);
+    }
+
+    // ── KEYBOARD SHORTCUTS ───────────────────────────────────────────────
+    document.addEventListener('keydown', e => {
+      const inInput = ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
+
+      // Shortcuts modal
+      if (!shortcutsOverlay.hidden) {
+        if (e.key === 'Escape') { e.preventDefault(); shortcutsOverlay.hidden = true; }
+        return;
+      }
+
+      // Edit modal
+      if (!modalOverlay.hidden) {
+        if (e.key === 'Escape') { e.preventDefault(); closeModal(); }
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); saveModal(); }
+        return;
+      }
+
+      if (inInput) {
+        if (e.key === 'Escape') document.activeElement.blur();
+        return;
+      }
+
+      switch (e.key) {
+        case 'n': case 'N':
+          e.preventDefault(); openModal(); break;
+        case '/':
+          e.preventDefault(); searchInput.focus(); break;
+        case 't': case 'T':
+          e.preventDefault(); toggleTheme(); break;
+        case '?':
+          e.preventDefault(); shortcutsOverlay.hidden = false; break;
+        case 'Escape':
+          state.focusedId = null;
+          todoList.querySelectorAll('.focused').forEach(c => c.classList.remove('focused'));
+          break;
+        case 'ArrowUp':
+          e.preventDefault(); moveFocus(-1); break;
+        case 'ArrowDown':
+          e.preventDefault(); moveFocus(1); break;
+        case ' ':
+          e.preventDefault(); toggleFocusedTodo(); break;
+        case 'e': case 'E':
+          e.preventDefault(); editFocusedTodo(); break;
+        case 'Delete': case 'Backspace':
+          if (state.focusedId) { e.preventDefault(); deleteFocusedTodo(); }
+          break;
+      }
+    });
+
+    // ── EVENT DELEGATION ─────────────────────────────────────────────────
+    function bindEvents() {
+      // Todo list clicks
+      todoList.addEventListener('click', e => {
+        const card = e.target.closest('.todo-card');
+        if (!card) return;
+        const id     = card.dataset.id;
+        const action = e.target.closest('[data-action]')?.dataset.action;
+        switch (action) {
+          case 'toggle':
+            e.stopPropagation();
+            toggleTodo(id); break;
+          case 'edit':
+            e.stopPropagation();
+            openModal(id); break;
+          case 'filter-tag': {
+            e.stopPropagation();
+            const tag = e.target.closest('[data-tag]')?.dataset.tag;
+            if (tag) { state.filter.tag = tag; saveToStorage(); render(); }
+            break;
+          }
+          default:
+            if (!e.target.closest('button')) {
+              // Focus card
+              todoList.querySelectorAll('.focused').forEach(c => c.classList.remove('focused'));
+              card.classList.add('focused');
+              state.focusedId = id;
+            }
+        }
+      });
+
+      // Double-click to edit
+      todoList.addEventListener('dblclick', e => {
+        const card = e.target.closest('.todo-card');
+        if (card && !e.target.closest('button')) openModal(card.dataset.id);
+      });
+
+      // Sidebar filters
+      sidebar.addEventListener('click', e => {
+        const btn = e.target.closest('[data-filter]');
+        if (!btn) return;
+        const { filter, value } = btn.dataset;
+        if (filter === 'tag') {
+          state.filter.tag = (value === '__clear__' || value === '') ? null : value;
+        } else {
+          state.filter[filter] = value;
+        }
+        saveToStorage();
+        render();
+      });
+
+      // Sort select
+      $('sort-select').addEventListener('change', e => {
+        state.sortBy = e.target.value;
+        saveToStorage();
+        render();
+      });
+
+      // Toolbar
+      addBtn.addEventListener('click', () => openModal());
+      themeToggle.addEventListener('click', toggleTheme);
+      $('menu-toggle').addEventListener('click', () => sidebar.classList.toggle('open'));
+      $('clear-completed-btn').addEventListener('click', clearCompleted);
+
+      // Search (debounced)
+      searchInput.addEventListener('input', debounce(e => {
+        state.filter.search = e.target.value;
+        saveToStorage();
+        render();
+      }, 180));
+
+      // Focus search on / key (handled above, but also)
+      searchInput.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { searchInput.blur(); }
+      });
+
+      // Modal buttons
+      $('modal-close').addEventListener('click',  closeModal);
+      $('modal-cancel').addEventListener('click', closeModal);
+      $('modal-save').addEventListener('click',   saveModal);
+      $('modal-delete').addEventListener('click', () => {
+        if (state.editingId && confirm('このTodoを削除しますか？')) {
+          deleteTodo(state.editingId);
+          closeModal();
+        }
+      });
+      modalOverlay.addEventListener('click', e => {
+        if (e.target === modalOverlay) closeModal();
+      });
+
+      // Tag preview live update
+      inputTags.addEventListener('input', renderTagPreview);
+
+      // Shortcuts modal
+      $('shortcuts-close').addEventListener('click', () => shortcutsOverlay.hidden = true);
+      shortcutsOverlay.addEventListener('click', e => {
+        if (e.target === shortcutsOverlay) shortcutsOverlay.hidden = true;
+      });
+    }
+
+    // ── INIT ─────────────────────────────────────────────────────────────
+    function init() {
+      loadFromStorage();
+      applyTheme();
+      bindEvents();
+      render();
+      if (state.todos.length === 0) {
+        setTimeout(() => addBtn.focus(), 100);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
